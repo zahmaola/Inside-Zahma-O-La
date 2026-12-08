@@ -40,7 +40,7 @@ export default function DashboardLayout({
       <div className="flex h-full w-full gap-4 p-4 lg:gap-5">
         <Suspense
           fallback={
-            <aside className="glass-panel hidden h-full w-[260px] shrink-0 rounded-[28px] lg:block" />
+            <aside className="glass-panel hidden h-full w-[220px] shrink-0 rounded-2xl lg:block" />
           }
         >
           <SidebarSlot />

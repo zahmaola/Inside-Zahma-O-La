@@ -19,11 +19,11 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { title: "Overview", href: "/overview", icon: LayoutDashboard },
   { title: "Employees", href: "/employees", icon: Users },
-  { title: "Feedback & Bugs", href: "/feedback", icon: Bug },
-  { title: "Testing Missions", href: "/missions", icon: Target },
+  { title: "Feedback", href: "/feedback", icon: Bug },
+  { title: "Missions", href: "/missions", icon: Target },
   { title: "Leaderboard", href: "/leaderboard", icon: Trophy },
   { title: "Analytics", href: "/analytics", icon: BarChart3 },
-  { title: "Weekly Reports", href: "/reports", icon: ClipboardList },
+  { title: "Reports", href: "/reports", icon: ClipboardList },
   { title: "Settings", href: "/settings", icon: Settings },
 ];
 

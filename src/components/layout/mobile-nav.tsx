@@ -49,13 +49,13 @@ export function MobileNav() {
                     href={item.href}
                     onClick={() => setOpen(false)}
                     className={cn(
-                      "flex items-center gap-3 rounded-full px-3 py-2.5 text-sm",
+                      "flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px]",
                       active
-                        ? "bg-white text-zinc-950"
-                        : "text-zinc-400 hover:bg-white/5 hover:text-white",
+                        ? "bg-white/[0.08] font-medium text-white"
+                        : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200",
                     )}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-3.5 w-3.5 stroke-[1.75]" />
                     {item.title}
                   </Link>
                 );
