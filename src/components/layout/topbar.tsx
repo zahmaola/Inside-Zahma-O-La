@@ -26,8 +26,8 @@ export function Topbar({
             }
           }}
         />
-        <kbd className="ml-3 hidden rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-zinc-500 sm:inline">
-          ⌘ + K
+        <kbd className="ml-3 hidden shrink-0 items-center rounded-full border border-white/10 px-2.5 py-0.5 text-[10px] leading-none text-zinc-500 sm:inline-flex">
+          ⌘K
         </kbd>
       </div>
 

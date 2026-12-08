@@ -1,12 +1,15 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { getAnalytics } from "@/lib/data/analytics";
 import { AnalyticsCharts } from "@/components/charts/analytics-charts";
 import { AnalyticsPreset } from "@/components/forms/analytics-preset";
 import { StatCard } from "@/components/ui/stat-card";
+import { Button } from "@/components/ui/button";
 import type { DateRangePreset } from "@/lib/dates/week";
 import { formatPercent } from "@/lib/utils";
 import { formatRangeLabel, resolveDateRange } from "@/lib/dates/week";
 import { PageHeader } from "@/components/layout/page-header";
+import { Presentation } from "lucide-react";
 
 export default async function AnalyticsPage({
   searchParams,
@@ -17,6 +20,7 @@ export default async function AnalyticsPage({
   const preset = (presetParam as DateRangePreset) ?? "this_week";
   const data = await getAnalytics(preset);
   const range = resolveDateRange(preset);
+  const presentHref = `/analytics/present?preset=${preset}`;
 
   return (
     <div className="space-y-8">
@@ -25,9 +29,17 @@ export default async function AnalyticsPage({
         title="Analytics"
         description={formatRangeLabel(range.start, range.end)}
         action={
-          <Suspense fallback={null}>
-            <AnalyticsPreset preset={preset} />
-          </Suspense>
+          <div className="flex flex-wrap items-center gap-2">
+            <Suspense fallback={null}>
+              <AnalyticsPreset preset={preset} />
+            </Suspense>
+            <Button variant="secondary" asChild className="gap-2">
+              <Link href={presentHref}>
+                <Presentation className="h-4 w-4" />
+                Presentation
+              </Link>
+            </Button>
+          </div>
         }
       />
 

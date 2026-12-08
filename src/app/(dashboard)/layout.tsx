@@ -36,19 +36,19 @@ export default function DashboardLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="dashboard-atmosphere">
-      <div className="mx-auto flex min-h-screen max-w-[1600px] gap-4 p-3 md:p-4 lg:gap-5 lg:p-5">
+    <div className="dashboard-atmosphere h-dvh overflow-hidden">
+      <div className="flex h-full w-full gap-4 p-4 lg:gap-5">
         <Suspense
           fallback={
-            <aside className="glass-panel hidden w-[260px] shrink-0 rounded-[28px] lg:block" />
+            <aside className="glass-panel hidden h-full w-[260px] shrink-0 rounded-[28px] lg:block" />
           }
         >
           <SidebarSlot />
         </Suspense>
 
-        <div className="glass-panel flex min-h-[calc(100vh-2.5rem)] min-w-0 flex-1 flex-col rounded-[28px]">
+        <div className="glass-panel flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[28px]">
           {isDemoMode() ? <DemoModeBanner /> : null}
-          <div className="px-4 pt-4 md:px-6 md:pt-5">
+          <div className="shrink-0 px-4 pt-4 md:px-5 md:pt-5">
             <Suspense
               fallback={
                 <div className="glass-panel-soft h-12 animate-pulse rounded-full" />
@@ -57,7 +57,7 @@ export default function DashboardLayout({
               <TopbarSlot />
             </Suspense>
           </div>
-          <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
+          <main className="min-h-0 flex-1 overflow-y-auto p-4 md:p-5">
             <Suspense fallback={<DashboardSkeleton />}>{children}</Suspense>
           </main>
         </div>

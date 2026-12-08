@@ -26,10 +26,25 @@ export const testingSessionSchema = z.object({
   award_points: z.boolean().default(true),
 });
 
+export const defectDetailsSchema = z.object({
+  module: z.string().optional().nullable(),
+  platforms: z.array(z.string()).default([]),
+  environment: z.string().optional().nullable(),
+  priority: z.string().optional().nullable(),
+  labels: z.array(z.string()).default([]),
+  steps_to_reproduce: z.string().optional().nullable(),
+  expected_results: z.string().optional().nullable(),
+  observed_behaviour: z.string().optional().nullable(),
+  version: z.string().optional().nullable(),
+  developer_notes: z.string().optional().nullable(),
+  project: z.string().optional().nullable(),
+  team: z.string().optional().nullable(),
+});
+
 export const feedbackSchema = z.object({
   title: z.string().min(3, "Title is required"),
   description: z.string().optional().nullable(),
-  employee_id: z.string().uuid().nullable().optional(),
+  employee_id: z.string().uuid({ message: "Who raised the defect is required" }),
   feature_module: z.string().optional().nullable(),
   category: z.enum([
     "bug",
@@ -50,6 +65,7 @@ export const feedbackSchema = z.object({
   reported_at: z.string().optional(),
   admin_notes: z.string().optional().nullable(),
   is_duplicate: z.boolean().default(false),
+  details: defectDetailsSchema.optional(),
 });
 
 export const missionSchema = z.object({

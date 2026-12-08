@@ -106,12 +106,7 @@ export async function getLeaderboard(
   if (isDemoMode()) return buildDemoLeaderboard(period, departmentId);
 
   const supabase = await createClient();
-  const range =
-    period === "monthly"
-      ? getMonthRange()
-      : period === "weekly" || period === "department"
-        ? getCurrentWeekRange()
-        : null;
+  const range = getLeaderboardRange(period);
 
   let pointsQuery = supabase
     .from("points_transactions")
@@ -211,9 +206,28 @@ export async function getLeaderboard(
   };
 }
 
-export async function getRecognition(limit = 8): Promise<RecognitionItem[]> {
+export function getLeaderboardRange(period: LeaderboardPeriod) {
+  if (period === "monthly") return getMonthRange();
+  if (period === "weekly" || period === "department") return getCurrentWeekRange();
+  return null;
+}
+
+export async function getRecognition(
+  limit = 8,
+  period: LeaderboardPeriod = "all_time",
+): Promise<RecognitionItem[]> {
+  const range = getLeaderboardRange(period);
+
   if (isDemoMode()) {
-    return DEMO_POINTS.sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+    let points = [...DEMO_POINTS].filter((p) => p.amount > 0);
+    if (range) {
+      points = points.filter((p) => {
+        const d = new Date(p.created_at);
+        return d >= range.start && d <= range.end;
+      });
+    }
+    return points
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
       .slice(0, limit)
       .map((p) => ({
         id: p.id,
@@ -226,12 +240,20 @@ export async function getRecognition(limit = 8): Promise<RecognitionItem[]> {
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("points_transactions")
     .select("id, employee_id, reason, amount, created_at, employees(full_name)")
     .gt("amount", 0)
     .order("created_at", { ascending: false })
     .limit(limit);
+
+  if (range) {
+    query = query
+      .gte("created_at", range.start.toISOString())
+      .lte("created_at", range.end.toISOString());
+  }
+
+  const { data, error } = await query;
 
   if (error) throw new Error(error.message);
 

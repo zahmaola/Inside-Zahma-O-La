@@ -48,7 +48,7 @@ export async function createFeedback(input: unknown): Promise<ActionResult & { i
     .insert({
       title: parsed.data.title,
       description: parsed.data.description ?? null,
-      employee_id: parsed.data.employee_id ?? null,
+      employee_id: parsed.data.employee_id,
       department_id,
       feature_module: parsed.data.feature_module ?? null,
       category: parsed.data.category,
@@ -57,6 +57,7 @@ export async function createFeedback(input: unknown): Promise<ActionResult & { i
       reported_at: parsed.data.reported_at ?? new Date().toISOString(),
       admin_notes: parsed.data.admin_notes ?? null,
       is_duplicate: parsed.data.is_duplicate,
+      details: parsed.data.details ?? {},
       validated: false,
       points_awarded: false,
     })

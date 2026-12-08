@@ -7,6 +7,7 @@ import {
   listFeedbackAttachments,
 } from "@/lib/data/feedback";
 import { getPointRules } from "@/lib/data/settings";
+import { parseDefectDetails } from "@/lib/feedback/defect-template";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FeedbackStatusBadge } from "@/components/status-badge";
@@ -85,12 +86,104 @@ export default async function FeedbackDetailPage({
             <CardTitle>Details</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm text-zinc-300">
-            <p>{feedback.description ?? "No description provided."}</p>
-            {feedback.feature_module ? (
-              <p>
-                <span className="text-zinc-500">Module:</span> {feedback.feature_module}
-              </p>
-            ) : null}
+            <p>
+              <span className="text-zinc-500">Raised by:</span>{" "}
+              {feedback.employees?.full_name ?? "Unknown"}
+            </p>
+            {(() => {
+              const d = parseDefectDetails(feedback.details);
+              const hasStructured =
+                d.steps_to_reproduce ||
+                d.expected_results ||
+                d.observed_behaviour ||
+                d.platforms?.length ||
+                d.environment ||
+                d.priority ||
+                d.labels?.length ||
+                d.version ||
+                d.developer_notes;
+              if (!hasStructured) {
+                return (
+                  <p className="whitespace-pre-wrap">
+                    {feedback.description ?? "No description provided."}
+                  </p>
+                );
+              }
+              return (
+                <div className="space-y-4">
+                  {d.module || feedback.feature_module ? (
+                    <p>
+                      <span className="text-zinc-500">Module / Feature:</span>{" "}
+                      {d.module ?? feedback.feature_module}
+                    </p>
+                  ) : null}
+                  {d.platforms?.length ? (
+                    <p>
+                      <span className="text-zinc-500">Platform:</span>{" "}
+                      {d.platforms.join(", ")}
+                    </p>
+                  ) : null}
+                  {d.environment ? (
+                    <p>
+                      <span className="text-zinc-500">Environment:</span> {d.environment}
+                    </p>
+                  ) : null}
+                  {d.priority ? (
+                    <p>
+                      <span className="text-zinc-500">Priority:</span> {d.priority}
+                    </p>
+                  ) : null}
+                  {d.labels?.length ? (
+                    <p>
+                      <span className="text-zinc-500">Labels:</span> {d.labels.join(", ")}
+                    </p>
+                  ) : null}
+                  {d.version ? (
+                    <p>
+                      <span className="text-zinc-500">Version:</span> {d.version}
+                    </p>
+                  ) : null}
+                  {d.project || d.team ? (
+                    <p>
+                      <span className="text-zinc-500">Project / Team:</span>{" "}
+                      {[d.project, d.team].filter(Boolean).join(" · ")}
+                    </p>
+                  ) : null}
+                  {d.steps_to_reproduce ? (
+                    <div>
+                      <p className="text-xs uppercase tracking-wide text-zinc-500">
+                        Steps to Reproduce
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap">{d.steps_to_reproduce}</p>
+                    </div>
+                  ) : null}
+                  {d.expected_results ? (
+                    <div>
+                      <p className="text-xs uppercase tracking-wide text-zinc-500">
+                        Expected Results
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap">{d.expected_results}</p>
+                    </div>
+                  ) : null}
+                  {d.observed_behaviour ? (
+                    <div>
+                      <p className="text-xs uppercase tracking-wide text-zinc-500">
+                        Observed Behaviour
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap">{d.observed_behaviour}</p>
+                    </div>
+                  ) : null}
+                  {d.developer_notes ? (
+                    <div>
+                      <p className="text-xs uppercase tracking-wide text-zinc-500">
+                        Developer notes
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap">{d.developer_notes}</p>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })()}
             {feedback.departments?.name ? (
               <p>
                 <span className="text-zinc-500">Department:</span> {feedback.departments.name}

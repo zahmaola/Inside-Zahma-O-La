@@ -2,8 +2,10 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { listFeedback } from "@/lib/data/feedback";
 import { listEmployees } from "@/lib/data/employees";
+import { getPointRules } from "@/lib/data/settings";
 import { CreateFeedbackDialog } from "@/components/forms/create-feedback-dialog";
 import { FeedbackFilters } from "@/components/forms/feedback-filters";
+import { FeedbackValidateButton } from "@/components/forms/feedback-validate-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { FeedbackStatusBadge } from "@/components/status-badge";
 import { SeverityBadge } from "@/components/severity-badge";
@@ -35,9 +37,10 @@ export default async function FeedbackPage({
     category: category as FeedbackCategory | undefined,
   };
 
-  const [items, employees] = await Promise.all([
+  const [items, employees, rules] = await Promise.all([
     listFeedback(filters),
     listEmployees(),
+    getPointRules(),
   ]);
 
   return (
@@ -59,7 +62,7 @@ export default async function FeedbackPage({
 
       <Card>
         <CardContent className="overflow-x-auto p-0">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[860px] text-left text-sm">
             <thead>
               <tr className="border-b border-white/10 text-xs uppercase tracking-wide text-zinc-500">
                 <th className="px-4 py-3 font-medium">Title</th>
@@ -68,6 +71,7 @@ export default async function FeedbackPage({
                 <th className="hidden px-4 py-3 font-medium md:table-cell">Category</th>
                 <th className="hidden px-4 py-3 font-medium lg:table-cell">Reporter</th>
                 <th className="px-4 py-3 font-medium">Reported</th>
+                <th className="px-4 py-3 text-right font-medium">Points</th>
               </tr>
             </thead>
             <tbody>
@@ -98,6 +102,16 @@ export default async function FeedbackPage({
                   </td>
                   <td className="px-4 py-3 text-xs text-zinc-500">
                     {format(new Date(f.reported_at), "MMM d, yyyy")}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <FeedbackValidateButton
+                      id={f.id}
+                      category={f.category}
+                      severity={f.severity}
+                      validated={f.validated}
+                      hasReporter={Boolean(f.employee_id)}
+                      rules={rules}
+                    />
                   </td>
                 </tr>
               ))}

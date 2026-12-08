@@ -2,16 +2,20 @@ import Link from "next/link";
 import { Suspense } from "react";
 import {
   getLeaderboard,
+  getLeaderboardRange,
   getRecognition,
   type LeaderboardPeriod,
 } from "@/lib/data/leaderboard";
+import { formatRangeLabel } from "@/lib/dates/week";
 import { getSettings } from "@/lib/data/settings";
 import { Podium } from "@/components/podium";
 import { LeaderboardTabs } from "@/components/forms/leaderboard-tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/utils";
 import { format } from "date-fns";
 import { PageHeader } from "@/components/layout/page-header";
+import { Presentation } from "lucide-react";
 
 export default async function LeaderboardPage({
   searchParams,
@@ -19,15 +23,22 @@ export default async function LeaderboardPage({
   searchParams: Promise<{ period?: string; department?: string }>;
 }) {
   const { period: periodParam, department } = await searchParams;
-  const period = (periodParam as LeaderboardPeriod) ?? "weekly";
+  const period = (periodParam as LeaderboardPeriod) ?? "all_time";
   const settings = await getSettings();
+  const range = getLeaderboardRange(period);
+  const rangeLabel = range ? formatRangeLabel(range.start, range.end) : "All time";
+
+  const presentParams = new URLSearchParams();
+  presentParams.set("period", period);
+  if (department) presentParams.set("department", department);
+  const presentHref = `/leaderboard/present?${presentParams.toString()}`;
 
   const [board, recognition] = await Promise.all([
     getLeaderboard(
       period,
       period === "department" ? department ?? settings.departments[0]?.id : null,
     ),
-    getRecognition(6),
+    getRecognition(6, period),
   ]);
 
   return (
@@ -35,7 +46,15 @@ export default async function LeaderboardPage({
       <PageHeader
         eyebrow="Recognition"
         title="Leaderboard"
-        description={`Updated ${format(new Date(board.updatedAt), "MMM d, h:mm a")}`}
+        description={`${rangeLabel} · updated ${format(new Date(board.updatedAt), "MMM d, h:mm a")}`}
+        action={
+          <Button variant="secondary" asChild className="gap-2">
+            <Link href={presentHref}>
+              <Presentation className="h-4 w-4" />
+              Presentation
+            </Link>
+          </Button>
+        }
       />
 
       <Suspense fallback={null}>

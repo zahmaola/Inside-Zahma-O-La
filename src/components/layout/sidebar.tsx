@@ -29,8 +29,8 @@ export function Sidebar({ adminName = "Admin" }: { adminName?: string }) {
   }
 
   return (
-    <aside className="glass-panel hidden w-[260px] shrink-0 flex-col rounded-[28px] lg:flex">
-      <div className="px-5 pb-2 pt-6">
+    <aside className="glass-panel hidden h-full w-[260px] shrink-0 flex-col rounded-[28px] lg:flex">
+      <div className="shrink-0 px-5 pb-2 pt-6">
         <Link href="/overview" className="flex items-center gap-2.5">
           <Image
             src="/brand/zahma-o-la-logo.png"
@@ -43,7 +43,7 @@ export function Sidebar({ adminName = "Admin" }: { adminName?: string }) {
         </Link>
       </div>
 
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+      <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4">
         <div>
           <p className="mb-2 px-3 text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-500">
             Main
@@ -103,7 +103,7 @@ export function Sidebar({ adminName = "Admin" }: { adminName?: string }) {
         </div>
       </nav>
 
-      <div className="p-3">
+      <div className="mt-auto shrink-0 p-3">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button

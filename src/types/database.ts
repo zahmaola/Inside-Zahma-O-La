@@ -75,6 +75,8 @@ export interface Feedback {
   validated_at: string | null;
   is_duplicate: boolean;
   points_awarded: boolean;
+  /** Structured defect-raising fields (platforms, steps, priority, etc.) */
+  details: Record<string, unknown>;
   created_at: string;
   updated_at: string;
   employees?: Employee | null;
@@ -222,9 +224,9 @@ export const FEEDBACK_CATEGORIES: { value: FeedbackCategory; label: string }[] =
 
 export const FEEDBACK_SEVERITIES: { value: FeedbackSeverity; label: string }[] = [
   { value: "critical", label: "Critical" },
-  { value: "high", label: "High" },
-  { value: "medium", label: "Medium" },
-  { value: "low", label: "Low" },
+  { value: "high", label: "Major" },
+  { value: "medium", label: "Minor" },
+  { value: "low", label: "Cosmetic" },
 ];
 
 export const FEEDBACK_STATUSES: { value: FeedbackStatus; label: string }[] = [
