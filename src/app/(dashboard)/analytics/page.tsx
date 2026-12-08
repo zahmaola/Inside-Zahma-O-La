@@ -23,7 +23,7 @@ export default async function AnalyticsPage({
   const presentHref = `/analytics/present?preset=${preset}`;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <PageHeader
         eyebrow="Insights"
         title="Analytics"

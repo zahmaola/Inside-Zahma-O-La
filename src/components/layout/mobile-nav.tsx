@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
@@ -28,14 +27,8 @@ export function MobileNav() {
       {open ? (
         <div className="fixed inset-0 z-40 bg-black/70 p-4 backdrop-blur-md">
           <div className="glass-panel ml-auto max-w-xs rounded-[24px] p-3">
-            <div className="px-3 py-3">
-              <Image
-                src="/brand/zahma-o-la-logo.png"
-                alt="Zahma O La"
-                width={1024}
-                height={146}
-                className="h-5 w-auto"
-              />
+            <div className="px-2 py-2 text-[13px] font-medium tracking-tight text-white">
+              Inside Zahma
             </div>
             <nav className="space-y-0.5">
               {NAV_ITEMS.map((item) => {

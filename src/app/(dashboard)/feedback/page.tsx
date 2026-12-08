@@ -44,7 +44,7 @@ export default async function FeedbackPage({
   ]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <PageHeader
         eyebrow="Tracker"
         title="Feedback"
@@ -64,7 +64,7 @@ export default async function FeedbackPage({
         <CardContent className="overflow-x-auto p-0">
           <table className="w-full min-w-[860px] text-left text-sm">
             <thead>
-              <tr className="border-b border-white/10 text-xs uppercase tracking-wide text-zinc-500">
+              <tr className="border-b border-white/10 text-[11px] font-medium text-zinc-500">
                 <th className="px-4 py-3 font-medium">Title</th>
                 <th className="px-4 py-3 font-medium">Severity</th>
                 <th className="px-4 py-3 font-medium">Status</th>

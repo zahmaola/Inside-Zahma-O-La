@@ -46,18 +46,18 @@ export default function DashboardLayout({
           <SidebarSlot />
         </Suspense>
 
-        <div className="glass-panel flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[28px]">
+        <div className="glass-panel flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl">
           {isDemoMode() ? <DemoModeBanner /> : null}
-          <div className="shrink-0 px-4 pt-4 md:px-5 md:pt-5">
+          <div className="shrink-0 px-3 pt-3 md:px-4 md:pt-4">
             <Suspense
               fallback={
-                <div className="glass-panel-soft h-12 animate-pulse rounded-full" />
+                <div className="glass-panel-soft h-9 animate-pulse rounded-lg" />
               }
             >
               <TopbarSlot />
             </Suspense>
           </div>
-          <main className="min-h-0 flex-1 overflow-y-auto p-4 md:p-5">
+          <main className="min-h-0 flex-1 overflow-y-auto p-3 md:p-4">
             <Suspense fallback={<DashboardSkeleton />}>{children}</Suspense>
           </main>
         </div>

@@ -42,7 +42,7 @@ export default async function LeaderboardPage({
   ]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <PageHeader
         eyebrow="Recognition"
         title="Leaderboard"
@@ -78,7 +78,7 @@ export default async function LeaderboardPage({
         <CardContent className="overflow-x-auto p-0">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-white/10 text-xs uppercase text-zinc-500">
+              <tr className="border-b border-white/10 text-[11px] font-medium text-zinc-500">
                 <th className="px-4 py-3">Rank</th>
                 <th className="px-4 py-3">Name</th>
                 <th className="hidden px-4 py-3 md:table-cell">Department</th>

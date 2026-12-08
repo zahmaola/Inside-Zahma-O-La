@@ -16,7 +16,7 @@ export default async function ReportsPage() {
   const title = `Weekly report — ${formatRangeLabel(start, end)}`;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <PageHeader
         eyebrow="Thursday pack"
         title="Reports"

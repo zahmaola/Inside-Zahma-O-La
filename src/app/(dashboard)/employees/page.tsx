@@ -21,7 +21,7 @@ export default async function EmployeesPage({
   ]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <PageHeader
         eyebrow="Directory"
         title="Employees"
@@ -43,7 +43,7 @@ export default async function EmployeesPage({
         <CardContent className="p-0">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-white/10 text-xs uppercase tracking-wide text-zinc-500">
+              <tr className="border-b border-white/10 text-[11px] font-medium text-zinc-500">
                 <th className="px-4 py-3 font-medium">Employee</th>
                 <th className="hidden px-4 py-3 font-medium md:table-cell">Department</th>
                 <th className="hidden px-4 py-3 font-medium lg:table-cell">Title</th>

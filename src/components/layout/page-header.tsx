@@ -16,21 +16,19 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between",
+        "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
         className,
       )}
     >
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-zinc-500">
-            {eyebrow}
-          </p>
+          <p className="text-[11px] font-medium text-zinc-500">{eyebrow}</p>
         ) : null}
-        <h1 className="mt-2 text-4xl font-medium tracking-tight text-white md:text-5xl">
+        <h1 className="mt-0.5 text-xl font-medium tracking-tight text-white">
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-zinc-400">
+          <p className="mt-1 max-w-xl text-[13px] leading-snug text-zinc-500">
             {description}
           </p>
         ) : null}

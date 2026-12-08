@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, LogOut } from "lucide-react";
@@ -63,16 +62,12 @@ export function Sidebar({ adminName = "Admin" }: { adminName?: string }) {
 
   return (
     <aside className="glass-panel hidden h-full w-[220px] shrink-0 flex-col rounded-2xl lg:flex">
-      <div className="flex shrink-0 items-center gap-2 px-3 pb-1 pt-3.5">
-        <Link href="/overview" className="min-w-0 flex-1">
-          <Image
-            src="/brand/zahma-o-la-logo.png"
-            alt="Zahma O La"
-            width={1024}
-            height={146}
-            className="h-4 w-auto"
-            priority
-          />
+      <div className="flex shrink-0 items-center px-3 pb-1 pt-3.5">
+        <Link
+          href="/overview"
+          className="truncate px-2 text-[13px] font-medium tracking-tight text-white"
+        >
+          Inside Zahma
         </Link>
       </div>
 
