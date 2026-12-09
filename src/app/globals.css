@@ -79,6 +79,31 @@ body {
   animation: skeleton-pulse 1.6s ease-in-out infinite;
 }
 
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  .dashboard-atmosphere {
+    background: white !important;
+    min-height: auto !important;
+  }
+
+  .glass-panel,
+  .glass-panel-soft {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .issues-export img {
+    break-inside: avoid;
+    max-height: 480px;
+  }
+}
+
 @keyframes skeleton-pulse {
   0%,
   100% {

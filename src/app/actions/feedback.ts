@@ -1,7 +1,7 @@
 "use server";
 
 import { isDemoMode } from "@/lib/demo/data";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireAdminOrEmployee } from "@/lib/auth";
 import { getPointRules } from "@/lib/data/settings";
 import { insertPointsTransaction, resolveFeedbackPoints } from "@/lib/points/rules";
 import { createClient } from "@/lib/supabase/server";
@@ -9,6 +9,18 @@ import { feedbackSchema, formatZodError } from "@/lib/validations/schemas";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/app/actions/auth";
+
+function revalidateIssuePaths(id?: string) {
+  revalidatePath("/feedback");
+  revalidatePath("/portal");
+  revalidatePath("/overview");
+  revalidatePath("/feedback/export");
+  revalidatePath("/portal/export");
+  if (id) {
+    revalidatePath(`/feedback/${id}`);
+    revalidatePath(`/portal/issues/${id}`);
+  }
+}
 
 const DEMO_WRITE_ERROR =
   "Connect Supabase to persist data. Demo mode is read-only." as const;
@@ -39,7 +51,7 @@ export async function createFeedback(input: unknown): Promise<ActionResult & { i
     return { error: formatZodError(parsed.error) };
   }
 
-  await requireAdmin();
+  await requireAdminOrEmployee();
   const supabase = await createClient();
   const department_id = await resolveDepartmentId(supabase, parsed.data.employee_id);
 
@@ -66,8 +78,7 @@ export async function createFeedback(input: unknown): Promise<ActionResult & { i
 
   if (error) return { error: error.message };
 
-  revalidatePath("/feedback");
-  revalidatePath("/overview");
+  revalidateIssuePaths(data.id);
 
   return { success: true, id: data.id };
 }
@@ -294,11 +305,11 @@ export async function uploadFeedbackAttachment(
     return { error: "Choose an image or attachment to upload." };
   }
 
-  if (file.size > 8 * 1024 * 1024) {
-    return { error: "File must be under 8MB." };
+  if (file.size > 50 * 1024 * 1024) {
+    return { error: "File must be under 50MB." };
   }
 
-  await requireAdmin();
+  await requireAdminOrEmployee();
   const supabase = await createClient();
 
   const { data: existing } = await supabase
@@ -331,6 +342,6 @@ export async function uploadFeedbackAttachment(
 
   if (insertError) return { error: insertError.message };
 
-  revalidatePath(`/feedback/${feedbackId}`);
+  revalidateIssuePaths(feedbackId);
   return { success: true };
 }

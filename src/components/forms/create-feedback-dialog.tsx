@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { createFeedback, uploadFeedbackAttachment } from "@/app/actions/feedback";
+import { useState } from "react";
+import { createFeedback } from "@/app/actions/feedback";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { UploadProgressBar } from "@/components/ui/upload-progress";
 import type { Employee, FeedbackSeverity } from "@/types/database";
 import {
   DEFECT_ENVIRONMENTS,
@@ -32,6 +33,7 @@ import {
   DEFECT_TEAM,
   composeDefectDescription,
 } from "@/lib/feedback/defect-template";
+import { uploadFeedbackMedia } from "@/lib/supabase/upload-with-progress";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -50,7 +52,10 @@ export function CreateFeedbackDialog({ employees }: { employees: Employee[] }) {
   const [severity, setSeverity] = useState<FeedbackSeverity>("medium");
   const [priority, setPriority] = useState("Medium");
   const [labels, setLabels] = useState<string[]>(["Bugs"]);
-  const [pending, startTransition] = useTransition();
+  const [busy, setBusy] = useState(false);
+  const [percent, setPercent] = useState(0);
+  const [progressLabel, setProgressLabel] = useState("Saving…");
+  const [stepLabel, setStepLabel] = useState("");
   const router = useRouter();
 
   function resetForm() {
@@ -64,7 +69,7 @@ export function CreateFeedbackDialog({ employees }: { employees: Employee[] }) {
     setError(null);
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
 
@@ -99,58 +104,82 @@ export function CreateFeedbackDialog({ employees }: { employees: Employee[] }) {
 
     const evidenceBefore = fd.get("evidence_before");
     const evidenceAfter = fd.get("evidence_after");
+    const media: File[] = [];
+    if (evidenceBefore instanceof File && evidenceBefore.size > 0) {
+      media.push(
+        new File([evidenceBefore], `evidence-before-${evidenceBefore.name}`, {
+          type: evidenceBefore.type,
+        }),
+      );
+    }
+    if (evidenceAfter instanceof File && evidenceAfter.size > 0) {
+      media.push(
+        new File([evidenceAfter], `expected-fix-${evidenceAfter.name}`, {
+          type: evidenceAfter.type,
+        }),
+      );
+    }
 
-    const payload = {
-      title: String(fd.get("title")),
-      description: composeDefectDescription(details) || null,
-      employee_id: employeeId,
-      feature_module: module,
-      category: "bug" as const,
-      severity,
-      status: "under_review" as const,
-      is_duplicate: false,
-      details,
-    };
+    setBusy(true);
+    setPercent(media.length ? 2 : 25);
+    setProgressLabel("Creating issue…");
+    setStepLabel("");
 
-    startTransition(async () => {
-      const result = await createFeedback(payload);
+    try {
+      const result = await createFeedback({
+        title: String(fd.get("title")),
+        description: composeDefectDescription(details) || null,
+        employee_id: employeeId,
+        feature_module: module,
+        category: "bug",
+        severity,
+        status: "under_review",
+        is_duplicate: false,
+        details,
+      });
+
       if (result.error || !result.id) {
-        setError(result.error ?? "Could not create defect.");
-        return;
+        throw new Error(result.error ?? "Could not create defect.");
       }
 
-      if (evidenceBefore instanceof File && evidenceBefore.size > 0) {
-        const upload = new FormData();
-        upload.set(
-          "file",
-          new File([evidenceBefore], `evidence-before-${evidenceBefore.name}`, {
-            type: evidenceBefore.type,
-          }),
-        );
-        await uploadFeedbackAttachment(result.id, upload);
-      }
-      if (evidenceAfter instanceof File && evidenceAfter.size > 0) {
-        const upload = new FormData();
-        upload.set(
-          "file",
-          new File([evidenceAfter], `expected-fix-${evidenceAfter.name}`, {
-            type: evidenceAfter.type,
-          }),
-        );
-        await uploadFeedbackAttachment(result.id, upload);
+      for (let i = 0; i < media.length; i++) {
+        const file = media[i];
+        setProgressLabel(`Uploading ${i + 1} of ${media.length}`);
+        setStepLabel(file.name);
+        await uploadFeedbackMedia({
+          feedbackId: result.id,
+          file,
+          onProgress: ({ percent: p }) => {
+            const base = (i / media.length) * 100;
+            setPercent(Math.round(base + p / media.length));
+          },
+        });
       }
 
+      setPercent(100);
       resetForm();
       setOpen(false);
       router.refresh();
       router.push(`/feedback/${result.id}`);
-    });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
+    <>
+      <UploadProgressBar
+        open={busy}
+        label={progressLabel}
+        percent={percent}
+        stepLabel={stepLabel}
+      />
     <Dialog
       open={open}
       onOpenChange={(next) => {
+        if (busy) return;
         setOpen(next);
         if (!next) resetForm();
       }}
@@ -193,7 +222,7 @@ export function CreateFeedbackDialog({ employees }: { employees: Employee[] }) {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
           {error ? (
             <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
               {error}
@@ -413,17 +442,18 @@ export function CreateFeedbackDialog({ employees }: { employees: Employee[] }) {
             <Button
               type="button"
               variant="secondary"
-              disabled={pending}
+              disabled={busy}
               onClick={() => setOpen(false)}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Create defect"}
+            <Button type="submit" disabled={busy}>
+              {busy ? `Working… ${percent}%` : "Create defect"}
             </Button>
           </div>
         </form>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

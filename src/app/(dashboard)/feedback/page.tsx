@@ -17,6 +17,8 @@ import type {
 } from "@/types/database";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
+import { FileDown } from "lucide-react";
 
 export default async function FeedbackPage({
   searchParams,
@@ -50,9 +52,17 @@ export default async function FeedbackPage({
         title="Feedback"
         description={`${items.length} items logged`}
         action={
-          <CreateFeedbackDialog
-            employees={employees.filter((e) => e.status === "active")}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" size="sm" asChild className="gap-1.5">
+              <Link href="/feedback/export">
+                <FileDown className="h-4 w-4" />
+                Export all
+              </Link>
+            </Button>
+            <CreateFeedbackDialog
+              employees={employees.filter((e) => e.status === "active")}
+            />
+          </div>
         }
       />
 

@@ -1,0 +1,78 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
+import { FileDown, ListTodo, Plus, LogOut } from "lucide-react";
+
+const NAV = [
+  { href: "/portal", label: "Issues", icon: ListTodo },
+  { href: "/portal/new", label: "New", icon: Plus },
+  { href: "/portal/export", label: "Export", icon: FileDown },
+];
+
+export function PortalShell({
+  name,
+  children,
+}: {
+  name: string;
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  async function signOut() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  }
+
+  return (
+    <div className="min-h-dvh bg-[#090909] text-zinc-100">
+      <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pb-24 pt-4">
+        <header className="mb-4 flex items-center justify-between gap-3 print:hidden">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-white">{name}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            aria-label="Sign out"
+            className="rounded-lg p-2 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </header>
+
+        <main className="flex-1">{children}</main>
+      </div>
+
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#090909]/95 backdrop-blur-md print:hidden">
+        <div className="mx-auto grid max-w-3xl grid-cols-3 px-2 py-1.5">
+          {NAV.map((item) => {
+            const active =
+              item.href === "/portal"
+                ? pathname === "/portal" || pathname.startsWith("/portal/issues")
+                : pathname.startsWith(item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex flex-col items-center gap-0.5 rounded-lg px-2 py-2 text-[10px] font-medium transition",
+                  active ? "text-white" : "text-zinc-500",
+                )}
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}

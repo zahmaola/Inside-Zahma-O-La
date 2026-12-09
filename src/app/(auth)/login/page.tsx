@@ -18,8 +18,8 @@ export default function LoginPage() {
             Bring your next hangout to life with Zahma O La.
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-zinc-400">
-            Admin access for INSIDE ZAHMA — manage testing, feedback, and weekly
-            recognition for the team.
+            Sign in to INSIDE ZAHMA — admins get the full dashboard; testers use
+            the mobile issue portal.
           </p>
 
           <div className="mt-10">

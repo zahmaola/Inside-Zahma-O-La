@@ -29,15 +29,47 @@ export async function loginAction(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data: authData, error } = await supabase.auth.signInWithPassword(
+    parsed.data,
+  );
 
   if (error) {
     return { error: error.message };
   }
 
+  const userId = authData.user?.id;
+  if (!userId) {
+    await supabase.auth.signOut();
+    return { error: "Sign-in failed. Try again." };
+  }
+
+  const [{ data: admin }, { data: employee }] = await Promise.all([
+    supabase.from("admins").select("id").eq("user_id", userId).maybeSingle(),
+    supabase
+      .from("employees")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .maybeSingle(),
+  ]);
+
+  if (!admin && !employee) {
+    await supabase.auth.signOut();
+    return { error: "This account does not have access." };
+  }
+
   revalidatePath("/", "layout");
   const next = formData.get("next");
-  redirect(typeof next === "string" && next.startsWith("/") ? next : "/overview");
+  if (typeof next === "string" && next.startsWith("/")) {
+    if (admin && (next.startsWith("/portal") ? Boolean(employee) : true)) {
+      redirect(next);
+    }
+    if (employee && next.startsWith("/portal")) {
+      redirect(next);
+    }
+  }
+
+  redirect(admin ? "/overview" : "/portal");
 }
 
 export async function logoutAction(): Promise<void> {

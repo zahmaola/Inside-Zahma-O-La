@@ -129,7 +129,7 @@ export async function listFeedbackAttachments(
     .from("feedback_attachments")
     .select("*")
     .eq("feedback_id", feedbackId)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: true });
 
   if (error) throw new Error(error.message);
 
@@ -142,6 +142,57 @@ export async function listFeedbackAttachments(
       return { ...row, url: signed?.signedUrl ?? null };
     }),
   );
+}
+
+/** Full issue list with details + signed attachment URLs for export / print. */
+export async function listFeedbackForExport(): Promise<
+  (Feedback & { attachments: (FeedbackAttachment & { url?: string | null })[] })[]
+> {
+  if (isDemoMode()) {
+    return DEMO_FEEDBACK.map((f) => ({ ...f, attachments: [] }));
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("feedback")
+    .select(feedbackSelect)
+    .order("reported_at", { ascending: false })
+    .limit(500);
+
+  if (error) throw new Error(error.message);
+
+  const issues = (data ?? []) as Feedback[];
+  if (issues.length === 0) return [];
+
+  const ids = issues.map((i) => i.id);
+  const { data: attachmentRows, error: attachError } = await supabase
+    .from("feedback_attachments")
+    .select("*")
+    .in("feedback_id", ids)
+    .order("created_at", { ascending: true });
+
+  if (attachError) throw new Error(attachError.message);
+
+  const signedRows = await Promise.all(
+    (attachmentRows ?? []).map(async (row) => {
+      const { data: signed } = await supabase.storage
+        .from("feedback-attachments")
+        .createSignedUrl(row.storage_path, 60 * 60);
+      return { ...row, url: signed?.signedUrl ?? null };
+    }),
+  );
+
+  const byIssue = new Map<string, (FeedbackAttachment & { url?: string | null })[]>();
+  for (const row of signedRows) {
+    const list = byIssue.get(row.feedback_id) ?? [];
+    list.push(row);
+    byIssue.set(row.feedback_id, list);
+  }
+
+  return issues.map((issue) => ({
+    ...issue,
+    attachments: byIssue.get(issue.id) ?? [],
+  }));
 }
 
 function titleSimilarity(a: string, b: string) {

@@ -35,7 +35,8 @@ export async function updateSession(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
   const isAuthRoute = path.startsWith("/login");
-  const isProtected =
+  const isPortalRoute = path.startsWith("/portal");
+  const isAdminRoute =
     path.startsWith("/overview") ||
     path.startsWith("/employees") ||
     path.startsWith("/feedback") ||
@@ -46,16 +47,56 @@ export async function updateSession(request: NextRequest) {
     path.startsWith("/settings") ||
     path === "/";
 
-  if (!user && isProtected && !isAuthRoute) {
+  let isAdmin = false;
+  let isEmployee = false;
+
+  if (user) {
+    const [{ data: admin }, { data: employee }] = await Promise.all([
+      supabase.from("admins").select("id").eq("user_id", user.id).maybeSingle(),
+      supabase
+        .from("employees")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("status", "active")
+        .maybeSingle(),
+    ]);
+    isAdmin = Boolean(admin);
+    isEmployee = Boolean(employee);
+
+    if (!isAdmin && !isEmployee) {
+      await supabase.auth.signOut();
+      if (!isAuthRoute) {
+        const redirectUrl = request.nextUrl.clone();
+        redirectUrl.pathname = "/login";
+        redirectUrl.searchParams.set("error", "not_allowed");
+        return NextResponse.redirect(redirectUrl);
+      }
+      return supabaseResponse;
+    }
+  }
+
+  if (!user && (isAdminRoute || isPortalRoute) && !isAuthRoute) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/login";
     redirectUrl.searchParams.set("next", path);
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (user && isAuthRoute) {
+  if (user && isEmployee && !isAdmin && isAdminRoute) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = "/portal";
+    return NextResponse.redirect(redirectUrl);
+  }
+
+  if (user && isAdmin && !isEmployee && isPortalRoute) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/overview";
+    return NextResponse.redirect(redirectUrl);
+  }
+
+  if (user && isAuthRoute) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = isAdmin ? "/overview" : "/portal";
     return NextResponse.redirect(redirectUrl);
   }
 

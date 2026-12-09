@@ -37,9 +37,6 @@ create table public.admins (
   updated_at timestamptz not null default timezone('utc', now())
 );
 
--- Enforce single admin row
-create unique index admins_singleton on public.admins ((true));
-
 -- Must be created AFTER public.admins exists (SQL functions resolve relations at create time)
 create or replace function public.is_admin()
 returns boolean

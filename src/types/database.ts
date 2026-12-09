@@ -54,6 +54,9 @@ export interface Employee {
   avatar_url: string | null;
   status: EmployeeStatus;
   date_added: string;
+  /** Linked Auth user for the employee portal (nullable until invited). */
+  user_id?: string | null;
+  email?: string | null;
   created_at: string;
   updated_at: string;
   departments?: Department | null;
