@@ -27,6 +27,7 @@ import {
 } from "@/lib/feedback/defect-template";
 import { uploadFeedbackMedia } from "@/lib/supabase/upload-with-progress";
 import { cn } from "@/lib/utils";
+import { toastFail, toastOk } from "@/lib/toast";
 
 function toggleValue(list: string[], value: string) {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -136,10 +137,13 @@ export function PortalIssueForm({
       }
 
       setPercent(100);
+      toastOk("Done");
       router.push(`/portal/feedback/${result.id}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      const message = err instanceof Error ? err.message : "Failed to update";
+      setError(message);
+      toastFail(message);
       setBusy(false);
     }
   }

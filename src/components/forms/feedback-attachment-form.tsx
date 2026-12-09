@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UploadProgressBar } from "@/components/ui/upload-progress";
 import { uploadFeedbackMedia } from "@/lib/supabase/upload-with-progress";
+import { toastFail, toastOk } from "@/lib/toast";
 
 export function FeedbackAttachmentForm({ feedbackId }: { feedbackId: string }) {
   const [error, setError] = useState<string | null>(null);
@@ -52,10 +53,13 @@ export function FeedbackAttachmentForm({ feedbackId }: { feedbackId: string }) {
                 },
               });
               setSuccess(true);
+              toastOk("Done");
               form.reset();
               router.refresh();
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Upload failed.");
+              const message = err instanceof Error ? err.message : "Failed to update";
+              setError(message);
+              toastFail(message);
             } finally {
               setUploading(false);
             }

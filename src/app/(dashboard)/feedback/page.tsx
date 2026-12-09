@@ -19,6 +19,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { FileDown } from "lucide-react";
+import { FeedbackQuickActions } from "@/components/forms/feedback-quick-actions";
 
 export default async function FeedbackPage({
   searchParams,
@@ -82,6 +83,7 @@ export default async function FeedbackPage({
                 <th className="hidden px-4 py-3 font-medium lg:table-cell">Reporter</th>
                 <th className="px-4 py-3 font-medium">Reported</th>
                 <th className="px-4 py-3 text-right font-medium">Points</th>
+                <th className="px-4 py-3 text-right font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -122,6 +124,9 @@ export default async function FeedbackPage({
                       hasReporter={Boolean(f.employee_id)}
                       rules={rules}
                     />
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <FeedbackQuickActions id={f.id} />
                   </td>
                 </tr>
               ))}

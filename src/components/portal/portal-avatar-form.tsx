@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UploadProgressBar } from "@/components/ui/upload-progress";
+import { toastFail, toastOk } from "@/lib/toast";
 
 export function PortalAvatarForm() {
   const [error, setError] = useState<string | null>(null);
@@ -37,9 +38,11 @@ export function PortalAvatarForm() {
               const result = await updateOwnAvatar(fd);
               if (result.error) {
                 setError(result.error);
+                toastFail(result.error);
                 return;
               }
               setPercent(100);
+              toastOk("Updated");
               form.reset();
               router.refresh();
             } finally {

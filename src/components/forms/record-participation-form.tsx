@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Employee } from "@/types/database";
+import { toastResult } from "@/lib/toast";
 import { useRouter } from "next/navigation";
 
 export function RecordParticipationForm({
@@ -44,8 +45,11 @@ export function RecordParticipationForm({
     };
     startTransition(async () => {
       const result = await recordParticipation(payload);
-      if (result.error) setError(result.error);
-      else router.refresh();
+      if (!toastResult(result, "Updated")) {
+        setError(result.error ?? "Failed to update");
+        return;
+      }
+      router.refresh();
     });
   }
 

@@ -35,6 +35,7 @@ import {
 } from "@/lib/feedback/defect-template";
 import { uploadFeedbackMedia } from "@/lib/supabase/upload-with-progress";
 import { Plus } from "lucide-react";
+import { toastFail, toastOk } from "@/lib/toast";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 
@@ -157,12 +158,15 @@ export function CreateFeedbackDialog({ employees }: { employees: Employee[] }) {
       }
 
       setPercent(100);
+      toastOk("Done");
       resetForm();
       setOpen(false);
       router.refresh();
       router.push(`/feedback/${result.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      const message = err instanceof Error ? err.message : "Failed to update";
+      setError(message);
+      toastFail(message);
     } finally {
       setBusy(false);
     }

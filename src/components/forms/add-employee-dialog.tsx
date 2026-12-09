@@ -53,6 +53,7 @@ export function AddEmployeeDialog({ departments }: { departments: Department[] }
       const result = await createEmployee(payload);
       if (result.error) {
         setError(result.error);
+        toast.error(result.error);
         return;
       }
       toast.success(result.message ?? "Portal login created. Password: Emp123");

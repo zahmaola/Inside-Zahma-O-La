@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
+import { toastResult } from "@/lib/toast";
 
 const RULE_FIELDS: { key: keyof PointRules; label: string }[] = [
   { key: "critical_bug", label: "Critical issue" },
@@ -38,6 +39,7 @@ export function SettingsForms({ settings }: { settings: AppSettings }) {
         campaign_name: campaignName,
         point_rules: rules,
       });
+      toastResult(result, "Updated");
       setMessage(result.error ?? "Settings saved");
       router.refresh();
     });
@@ -49,12 +51,13 @@ export function SettingsForms({ settings }: { settings: AppSettings }) {
     setMessage(null);
     startTransition(async () => {
       const result = await upsertDepartment({ name: deptName.trim() });
-      if (result.error) setMessage(result.error);
-      else {
-        setDeptName("");
-        setMessage("Department saved");
-        router.refresh();
+      if (!toastResult(result, "Updated")) {
+        setMessage(result.error ?? "Failed to update");
+        return;
       }
+      setDeptName("");
+      setMessage("Department saved");
+      router.refresh();
     });
   }
 

@@ -126,11 +126,82 @@ export async function deleteFeedback(id: string): Promise<ActionResult> {
   await requireAdmin();
   const supabase = await createClient();
 
+  await supabase
+    .from("points_transactions")
+    .delete()
+    .eq("source_type", "feedback")
+    .eq("source_id", id);
+
   const { error } = await supabase.from("feedback").delete().eq("id", id);
   if (error) return { error: error.message };
 
-  revalidatePath("/feedback");
-  revalidatePath("/overview");
+  revalidateIssuePaths();
+  revalidatePath("/leaderboard");
+
+  return { success: true };
+}
+
+const reassignSchema = z.object({
+  id: z.string().uuid(),
+  employee_id: z.string().uuid(),
+});
+
+/** Move a report (and its awarded points) to another employee. */
+export async function reassignFeedback(input: unknown): Promise<ActionResult> {
+  if (isDemoMode()) return { error: DEMO_WRITE_ERROR };
+
+  const parsed = reassignSchema.safeParse(input);
+  if (!parsed.success) return { error: formatZodError(parsed.error) };
+
+  await requireAdmin();
+  const supabase = await createClient();
+
+  const { data: target, error: empError } = await supabase
+    .from("employees")
+    .select("id, department_id, full_name")
+    .eq("id", parsed.data.employee_id)
+    .maybeSingle();
+
+  if (empError) return { error: empError.message };
+  if (!target) return { error: "Employee not found." };
+
+  const { data: existing, error: fetchError } = await supabase
+    .from("feedback")
+    .select("id, employee_id")
+    .eq("id", parsed.data.id)
+    .maybeSingle();
+
+  if (fetchError || !existing) {
+    return { error: fetchError?.message ?? "Feedback not found." };
+  }
+
+  if (existing.employee_id === target.id) {
+    return { success: true };
+  }
+
+  const { error: updateError } = await supabase
+    .from("feedback")
+    .update({
+      employee_id: target.id,
+      department_id: target.department_id,
+    })
+    .eq("id", parsed.data.id);
+
+  if (updateError) return { error: updateError.message };
+
+  await supabase
+    .from("points_transactions")
+    .update({
+      employee_id: target.id,
+      reason: `Reassigned validated report → ${target.full_name}`,
+    })
+    .eq("source_type", "feedback")
+    .eq("source_id", parsed.data.id);
+
+  revalidateIssuePaths(parsed.data.id);
+  revalidatePath("/leaderboard");
+  if (existing.employee_id) revalidatePath(`/employees/${existing.employee_id}`);
+  revalidatePath(`/employees/${target.id}`);
 
   return { success: true };
 }
@@ -265,16 +336,17 @@ export async function markFeedbackInvalid(id: string): Promise<ActionResult> {
 
   const { data: existing } = await supabase
     .from("feedback")
-    .select("points_awarded")
+    .select("id, employee_id")
     .eq("id", id)
     .maybeSingle();
 
-  if (existing?.points_awarded) {
-    return {
-      error:
-        "Points were already awarded for this report. Use a manual points adjustment instead.",
-    };
-  }
+  if (!existing) return { error: "Feedback not found." };
+
+  await supabase
+    .from("points_transactions")
+    .delete()
+    .eq("source_type", "feedback")
+    .eq("source_id", id);
 
   const { error } = await supabase
     .from("feedback")
@@ -282,15 +354,16 @@ export async function markFeedbackInvalid(id: string): Promise<ActionResult> {
       is_duplicate: true,
       validated: false,
       validated_at: null,
+      points_awarded: false,
       status: "rejected",
     })
     .eq("id", id);
 
   if (error) return { error: error.message };
 
-  revalidatePath("/feedback");
-  revalidatePath(`/feedback/${id}`);
-  revalidatePath("/overview");
+  revalidateIssuePaths(id);
+  revalidatePath("/leaderboard");
+  if (existing.employee_id) revalidatePath(`/employees/${existing.employee_id}`);
 
   return { success: true };
 }

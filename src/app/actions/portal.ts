@@ -142,6 +142,31 @@ export async function updateOwnAvatar(
   return { success: true, url: publicUrl };
 }
 
+const ownTitleSchema = z.object({
+  job_title: z.string().max(80).optional().nullable(),
+});
+
+export async function updateOwnTitle(input: unknown): Promise<ActionResult> {
+  if (isDemoMode()) return { error: DEMO_WRITE_ERROR };
+
+  const parsed = ownTitleSchema.safeParse(input);
+  if (!parsed.success) return { error: formatZodError(parsed.error) };
+
+  const { employee } = await requireEmployee();
+  const supabase = await createClient();
+  const title = parsed.data.job_title?.trim() || null;
+
+  const { error } = await supabase
+    .from("employees")
+    .update({ job_title: title })
+    .eq("id", employee.id);
+
+  if (error) return { error: error.message };
+
+  revalidatePortal();
+  return { success: true };
+}
+
 export async function createOwnFeedback(
   input: unknown,
 ): Promise<ActionResult & { id?: string }> {

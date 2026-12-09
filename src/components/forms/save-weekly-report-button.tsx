@@ -4,6 +4,7 @@ import { useTransition, useState } from "react";
 import { saveWeeklyReport } from "@/app/actions/reports";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import { toastResult } from "@/lib/toast";
 
 export function SaveWeeklyReportButton({
   title,
@@ -26,8 +27,11 @@ export function SaveWeeklyReportButton({
         period_start: periodStart,
         period_end: periodEnd,
       });
-      if (result.error) setError(result.error);
-      else if (result.id) router.push(`/reports/${result.id}`);
+      if (!toastResult(result, "Done")) {
+        setError(result.error ?? "Failed to update");
+        return;
+      }
+      if (result.id) router.push(`/reports/${result.id}`);
       else router.refresh();
     });
   }

@@ -3,7 +3,9 @@
 import { useState, useTransition } from "react";
 import {
   addAdminNotes,
+  deleteFeedback,
   markFeedbackInvalid,
+  reassignFeedback,
   updateFeedback,
   validateFeedback,
 } from "@/app/actions/feedback";
@@ -21,28 +23,32 @@ import {
 import {
   FEEDBACK_SEVERITIES,
   FEEDBACK_STATUSES,
+  type Employee,
   type Feedback,
   type FeedbackSeverity,
   type FeedbackStatus,
   type PointRules,
 } from "@/types/database";
 import { pointsForFeedback } from "@/lib/points/rules";
+import { toastFail, toastResult } from "@/lib/toast";
 import { useRouter } from "next/navigation";
 
 export function FeedbackDetailActions({
   feedback,
   rules,
   employeeName,
+  employees,
 }: {
   feedback: Feedback;
   rules: PointRules;
   employeeName?: string | null;
+  employees: Employee[];
 }) {
   const [status, setStatus] = useState<FeedbackStatus>(feedback.status);
   const [severity, setSeverity] = useState<FeedbackSeverity>(feedback.severity);
+  const [assigneeId, setAssigneeId] = useState(feedback.employee_id ?? "");
   const [override, setOverride] = useState("");
   const [notes, setNotes] = useState(feedback.admin_notes ?? "");
-  const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
 
@@ -54,11 +60,12 @@ export function FeedbackDetailActions({
       ? overrideValue
       : suggestedPoints;
   const hasEmployee = Boolean(feedback.employee_id);
+  const activeEmployees = employees.filter((e) => e.status === "active");
 
   function saveStatus() {
     startTransition(async () => {
       const result = await updateFeedback(feedback.id, { status });
-      setMessage(result.error ?? "Status updated");
+      toastResult(result, "Updated");
       router.refresh();
     });
   }
@@ -66,7 +73,7 @@ export function FeedbackDetailActions({
   function saveNotes() {
     startTransition(async () => {
       const result = await addAdminNotes({ id: feedback.id, admin_notes: notes });
-      setMessage(result.error ?? "Notes saved");
+      toastResult(result, "Updated");
       router.refresh();
     });
   }
@@ -79,11 +86,11 @@ export function FeedbackDetailActions({
           ? { points_override: overrideValue }
           : {}),
       });
-      setMessage(
-        result.error ??
-          (hasEmployee && finalPoints > 0
-            ? `Validated — ${finalPoints} points awarded to ${employeeName ?? "the reporter"}`
-            : "Validated"),
+      toastResult(
+        result,
+        hasEmployee && finalPoints > 0
+          ? `Done — ${finalPoints} pts to ${employeeName ?? "reporter"}`
+          : "Done",
       );
       router.refresh();
     });
@@ -92,15 +99,38 @@ export function FeedbackDetailActions({
   function onInvalid() {
     startTransition(async () => {
       const result = await markFeedbackInvalid(feedback.id);
-      setMessage(result.error ?? "Marked invalid / duplicate — no points awarded");
+      toastResult(result, "Marked duplicate");
+      router.refresh();
+    });
+  }
+
+  function onReassign() {
+    if (!assigneeId) {
+      toastFail("Pick an employee");
+      return;
+    }
+    startTransition(async () => {
+      const result = await reassignFeedback({
+        id: feedback.id,
+        employee_id: assigneeId,
+      });
+      toastResult(result, "Updated");
+      router.refresh();
+    });
+  }
+
+  function onDelete() {
+    if (!window.confirm("Delete this report? Points for it will be removed.")) return;
+    startTransition(async () => {
+      const result = await deleteFeedback(feedback.id);
+      if (!toastResult(result, "Done")) return;
+      router.push("/feedback");
       router.refresh();
     });
   }
 
   return (
     <div className="space-y-6">
-      {message ? <p className="text-sm text-amber-200">{message}</p> : null}
-
       <div className="space-y-2">
         <Label>Status</Label>
         <div className="flex gap-2">
@@ -123,6 +153,30 @@ export function FeedbackDetailActions({
       </div>
 
       <div className="space-y-2">
+        <Label>Assign to</Label>
+        <div className="flex gap-2">
+          <Select value={assigneeId} onValueChange={setAssigneeId}>
+            <SelectTrigger className="flex-1">
+              <SelectValue placeholder="Employee" />
+            </SelectTrigger>
+            <SelectContent>
+              {activeEmployees.map((e) => (
+                <SelectItem key={e.id} value={e.id}>
+                  {e.full_name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button type="button" variant="secondary" disabled={pending} onClick={onReassign}>
+            Switch
+          </Button>
+        </div>
+        <p className="text-[11px] text-zinc-500">
+          After validation, points move to the new person.
+        </p>
+      </div>
+
+      <div className="space-y-2">
         <Label htmlFor="admin_notes">Admin notes</Label>
         <Textarea
           id="admin_notes"
@@ -139,8 +193,7 @@ export function FeedbackDetailActions({
         <div>
           <p className="text-sm font-medium text-white">Validation &amp; points</p>
           <p className="mt-1 text-xs text-zinc-500">
-            Points are only awarded when you validate. Reviewing a report never
-            awards points by itself.
+            Points are only awarded when you validate.
           </p>
         </div>
 
@@ -207,22 +260,32 @@ export function FeedbackDetailActions({
                 "No employee is linked to this report, so no points will be awarded."
               )}
             </p>
-
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" disabled={pending} onClick={onValidate}>
-                Validate &amp; award points
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={pending}
-                onClick={onInvalid}
-              >
-                Mark invalid / duplicate
-              </Button>
-            </div>
           </>
         )}
+
+        <div className="flex flex-wrap gap-2">
+          {!feedback.validated ? (
+            <Button type="button" disabled={pending} onClick={onValidate}>
+              Validate &amp; award points
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={onInvalid}
+          >
+            Mark duplicate
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={pending}
+            onClick={onDelete}
+          >
+            Delete
+          </Button>
+        </div>
       </div>
     </div>
   );

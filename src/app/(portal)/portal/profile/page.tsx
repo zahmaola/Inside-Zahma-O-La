@@ -1,5 +1,6 @@
 import { requireEmployee } from "@/lib/auth";
 import { PortalAvatarForm } from "@/components/portal/portal-avatar-form";
+import { PortalTitleForm } from "@/components/portal/portal-title-form";
 
 export default async function PortalProfilePage() {
   const { employee } = await requireEmployee();
@@ -8,7 +9,7 @@ export default async function PortalProfilePage() {
     <div className="space-y-5">
       <div>
         <h2 className="text-base font-medium text-white">Profile</h2>
-        <p className="mt-1 text-xs text-zinc-500">Update your photo</p>
+        <p className="mt-1 text-xs text-zinc-500">Photo and title</p>
       </div>
 
       <div className="flex items-center gap-3">
@@ -26,10 +27,13 @@ export default async function PortalProfilePage() {
         )}
         <div>
           <p className="text-sm font-medium text-white">{employee.full_name}</p>
-          <p className="text-xs text-zinc-500">{employee.email ?? employee.job_title ?? "Tester"}</p>
+          <p className="text-xs text-zinc-500">
+            {employee.job_title ?? employee.email ?? "Tester"}
+          </p>
         </div>
       </div>
 
+      <PortalTitleForm jobTitle={employee.job_title} />
       <PortalAvatarForm />
     </div>
   );

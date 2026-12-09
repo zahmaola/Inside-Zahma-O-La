@@ -23,6 +23,7 @@ import {
   parseDefectDetails,
 } from "@/lib/feedback/defect-template";
 import { cn } from "@/lib/utils";
+import { toastResult } from "@/lib/toast";
 
 function toggleValue(list: string[], value: string) {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -66,8 +67,8 @@ export function PortalFeedbackEditForm({ feedback }: { feedback: Feedback }) {
         severity,
         details,
       });
-      if (result.error) {
-        setError(result.error);
+      if (!toastResult(result, "Updated")) {
+        setError(result.error ?? "Failed to update");
         return;
       }
       setSaved(true);

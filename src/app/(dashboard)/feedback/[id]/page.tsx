@@ -6,6 +6,7 @@ import {
   listFeedbackAttachments,
 } from "@/lib/data/feedback";
 import { getPointRules } from "@/lib/data/settings";
+import { listEmployees } from "@/lib/data/employees";
 import { IssueDetailView } from "@/components/feedback/issue-detail-view";
 import { FeedbackDetailActions } from "@/components/forms/feedback-detail-actions";
 import { FeedbackAttachmentForm } from "@/components/forms/feedback-attachment-form";
@@ -20,10 +21,11 @@ export default async function FeedbackDetailPage({
   const feedback = await getFeedback(id);
   if (!feedback) notFound();
 
-  const [similar, attachments, rules] = await Promise.all([
+  const [similar, attachments, rules, employees] = await Promise.all([
     findSimilarFeedback(feedback.title, feedback.employee_id, 0.55),
     listFeedbackAttachments(id),
     getPointRules(),
+    listEmployees(),
   ]);
   const others = similar.filter((s) => s.id !== feedback.id);
 
@@ -62,6 +64,7 @@ export default async function FeedbackDetailPage({
                 feedback={feedback}
                 rules={rules}
                 employeeName={feedback.employees?.full_name ?? null}
+                employees={employees}
               />
             </div>
             <div className="space-y-3">

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { validateFeedback } from "@/app/actions/feedback";
+import { toastResult } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { pointsForFeedback } from "@/lib/points/rules";
 import type {
@@ -49,8 +50,8 @@ export function FeedbackValidateButton({
     setError(null);
     startTransition(async () => {
       const result = await validateFeedback(id);
-      if (result.error) {
-        setError(result.error);
+      if (!toastResult(result, "Done")) {
+        setError(result.error ?? "Failed to update");
         return;
       }
       setDone(true);

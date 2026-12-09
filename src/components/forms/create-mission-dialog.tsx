@@ -23,6 +23,7 @@ import {
 import type { Department, MissionStatus } from "@/types/database";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { toastResult } from "@/lib/toast";
 import { toISODate, getCurrentWeekRange } from "@/lib/dates/week";
 
 export function CreateMissionDialog({ departments }: { departments: Department[] }) {
@@ -54,11 +55,12 @@ export function CreateMissionDialog({ departments }: { departments: Department[]
     };
     startTransition(async () => {
       const result = await createMission(payload);
-      if (result.error) setError(result.error);
-      else {
-        setOpen(false);
-        router.refresh();
+      if (!toastResult(result, "Done")) {
+        setError(result.error ?? "Failed to update");
+        return;
       }
+      setOpen(false);
+      router.refresh();
     });
   }
 

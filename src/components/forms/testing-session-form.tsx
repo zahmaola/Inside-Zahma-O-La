@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "next/navigation";
 import { toISODate } from "@/lib/dates/week";
+import { toastResult } from "@/lib/toast";
 
 export function TestingSessionForm({ employeeId }: { employeeId: string }) {
   const [error, setError] = useState<string | null>(null);
@@ -27,11 +28,12 @@ export function TestingSessionForm({ employeeId }: { employeeId: string }) {
     };
     startTransition(async () => {
       const result = await createTestingSession(payload);
-      if (result.error) setError(result.error);
-      else {
-        e.currentTarget.reset();
-        router.refresh();
+      if (!toastResult(result, "Done")) {
+        setError(result.error ?? "Failed to update");
+        return;
       }
+      e.currentTarget.reset();
+      router.refresh();
     });
   }
 
