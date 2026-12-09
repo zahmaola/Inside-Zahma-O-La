@@ -11,11 +11,21 @@ export const loginSchema = z.object({
 
 export const employeeSchema = z.object({
   full_name: z.string().min(2, "Name is required"),
+  email: z.string().email("Enter a valid email").optional().nullable(),
   department_id: z.string().uuid().nullable().optional(),
   job_title: z.string().optional().nullable(),
   avatar_url: z.string().url().optional().nullable().or(z.literal("")),
   status: z.enum(["active", "inactive"]).default("active"),
   date_added: z.string().optional(),
+});
+
+/** Admin “Add employee” — always creates a portal login (password Emp123). */
+export const createEmployeeWithLoginSchema = z.object({
+  full_name: z.string().min(2, "Name is required"),
+  email: z.string().email("Enter a valid email"),
+  department_id: z.string().uuid().nullable().optional(),
+  job_title: z.string().optional().nullable(),
+  status: z.enum(["active", "inactive"]).default("active"),
 });
 
 export const testingSessionSchema = z.object({

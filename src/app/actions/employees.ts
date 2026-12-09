@@ -6,6 +6,7 @@ import { getPointRules } from "@/lib/data/settings";
 import { insertPointsTransaction } from "@/lib/points/rules";
 import { createClient } from "@/lib/supabase/server";
 import {
+  createEmployeeWithLoginSchema,
   employeeSchema,
   formatZodError,
   testingSessionSchema,
@@ -16,10 +17,14 @@ import type { ActionResult } from "@/app/actions/auth";
 const DEMO_WRITE_ERROR =
   "Connect Supabase to persist data. Demo mode is read-only." as const;
 
-export async function createEmployee(input: unknown): Promise<ActionResult & { id?: string }> {
+const DEFAULT_EMPLOYEE_PASSWORD = "Emp123";
+
+export async function createEmployee(
+  input: unknown,
+): Promise<ActionResult & { id?: string; message?: string }> {
   if (isDemoMode()) return { error: DEMO_WRITE_ERROR };
 
-  const parsed = employeeSchema.safeParse(input);
+  const parsed = createEmployeeWithLoginSchema.safeParse(input);
   if (!parsed.success) {
     return { error: formatZodError(parsed.error) };
   }
@@ -27,25 +32,25 @@ export async function createEmployee(input: unknown): Promise<ActionResult & { i
   await requireAdmin();
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("employees")
-    .insert({
-      full_name: parsed.data.full_name,
-      department_id: parsed.data.department_id ?? null,
-      job_title: parsed.data.job_title ?? null,
-      avatar_url: parsed.data.avatar_url || null,
-      status: parsed.data.status,
-      date_added: parsed.data.date_added ?? new Date().toISOString().slice(0, 10),
-    })
-    .select("id")
-    .single();
+  const { data, error } = await supabase.rpc("admin_create_employee_with_login", {
+    p_full_name: parsed.data.full_name,
+    p_email: parsed.data.email.trim().toLowerCase(),
+    p_department_id: parsed.data.department_id ?? null,
+    p_job_title: parsed.data.job_title ?? null,
+    p_status: parsed.data.status,
+  });
 
   if (error) return { error: error.message };
 
   revalidatePath("/employees");
   revalidatePath("/overview");
+  revalidatePath("/portal");
 
-  return { success: true, id: data.id };
+  return {
+    success: true,
+    id: typeof data === "string" ? data : String(data),
+    message: `Portal login created. Password: ${DEFAULT_EMPLOYEE_PASSWORD}`,
+  };
 }
 
 export async function updateEmployee(
