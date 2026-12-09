@@ -32,7 +32,7 @@ function NavLink({
       href={href}
       prefetch
       className={cn(
-        "flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] leading-none transition-colors",
+        "flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] leading-none transition-colors duration-150 ease-out",
         active
           ? "bg-white/[0.08] font-medium text-white"
           : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200",

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { PageTransition } from "@/components/ui/page-transition";
 import { cn } from "@/lib/utils";
 import { Home, ListTodo, Trophy, UserRound, LogOut } from "lucide-react";
 
@@ -76,7 +77,9 @@ export function PortalShell({
           </button>
         </header>
 
-        <main className="flex-1">{children}</main>
+        <main className="flex-1">
+          <PageTransition>{children}</PageTransition>
+        </main>
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#090909]/95 backdrop-blur-md print:hidden">
@@ -88,9 +91,10 @@ export function PortalShell({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch
                 className={cn(
-                  "flex flex-col items-center gap-0.5 rounded-lg px-2 py-2 text-[10px] font-medium transition",
-                  active ? "text-white" : "text-zinc-500",
+                  "flex flex-col items-center gap-0.5 rounded-lg px-2 py-2 text-[10px] font-medium transition-colors duration-150 ease-out",
+                  active ? "bg-white/[0.08] text-white" : "text-zinc-500 hover:text-zinc-300",
                 )}
               >
                 <Icon className="h-4 w-4" />

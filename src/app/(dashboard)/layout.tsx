@@ -4,7 +4,7 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { DemoModeBanner } from "@/components/layout/demo-banner";
-import { DashboardSkeleton } from "@/components/ui/skeleton";
+import { PageTransition } from "@/components/ui/page-transition";
 import { isDemoMode } from "@/lib/demo/data";
 import { getCurrentAdmin } from "@/lib/auth";
 import { getPendingFeedbackCount } from "@/lib/data/feedback";
@@ -58,7 +58,9 @@ export default function DashboardLayout({
             </Suspense>
           </div>
           <main className="min-h-0 flex-1 overflow-y-auto p-3 md:p-4">
-            <Suspense fallback={<DashboardSkeleton />}>{children}</Suspense>
+            <Suspense fallback={null}>
+              <PageTransition>{children}</PageTransition>
+            </Suspense>
           </main>
         </div>
       </div>

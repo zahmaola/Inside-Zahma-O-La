@@ -1,5 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  ROLE_COOKIE,
+  flagsFromRole,
+  roleCookieOptions,
+  roleFromFlags,
+} from "@/lib/auth-role";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -8,7 +14,6 @@ export async function updateSession(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !key || url.includes("YOUR_PROJECT")) {
-    // Allow browsing the shell before Supabase is configured.
     return supabaseResponse;
   }
 
@@ -49,22 +54,33 @@ export async function updateSession(request: NextRequest) {
 
   let isAdmin = false;
   let isEmployee = false;
+  const cached = flagsFromRole(request.cookies.get(ROLE_COOKIE)?.value);
 
   if (user) {
-    const [{ data: admin }, { data: employee }] = await Promise.all([
-      supabase.from("admins").select("id").eq("user_id", user.id).maybeSingle(),
-      supabase
-        .from("employees")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("status", "active")
-        .maybeSingle(),
-    ]);
-    isAdmin = Boolean(admin);
-    isEmployee = Boolean(employee);
+    if (cached.isAdmin || cached.isEmployee) {
+      isAdmin = cached.isAdmin;
+      isEmployee = cached.isEmployee;
+    } else {
+      const [{ data: admin }, { data: employee }] = await Promise.all([
+        supabase.from("admins").select("id").eq("user_id", user.id).maybeSingle(),
+        supabase
+          .from("employees")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("status", "active")
+          .maybeSingle(),
+      ]);
+      isAdmin = Boolean(admin);
+      isEmployee = Boolean(employee);
+      const role = roleFromFlags(isAdmin, isEmployee);
+      if (role) {
+        supabaseResponse.cookies.set(ROLE_COOKIE, role, roleCookieOptions());
+      }
+    }
 
     if (!isAdmin && !isEmployee) {
       await supabase.auth.signOut();
+      supabaseResponse.cookies.set(ROLE_COOKIE, "", { ...roleCookieOptions(), maxAge: 0 });
       if (!isAuthRoute) {
         const redirectUrl = request.nextUrl.clone();
         redirectUrl.pathname = "/login";

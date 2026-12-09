@@ -3,8 +3,10 @@
 import { formatZodError, loginSchema } from "@/lib/validations/schemas";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { ROLE_COOKIE, roleCookieOptions, roleFromFlags } from "@/lib/auth-role";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 
 export type ActionResult = { error?: string; success?: boolean };
 
@@ -58,6 +60,11 @@ export async function loginAction(
     return { error: "This account does not have access." };
   }
 
+  const role = roleFromFlags(Boolean(admin), Boolean(employee));
+  if (role) {
+    (await cookies()).set(ROLE_COOKIE, role, roleCookieOptions());
+  }
+
   revalidatePath("/", "layout");
   const next = formData.get("next");
   if (typeof next === "string" && next.startsWith("/")) {
@@ -75,6 +82,7 @@ export async function loginAction(
 export async function logoutAction(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  (await cookies()).set(ROLE_COOKIE, "", { ...roleCookieOptions(), maxAge: 0 });
   revalidatePath("/", "layout");
   redirect("/login");
 }

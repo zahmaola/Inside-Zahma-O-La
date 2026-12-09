@@ -6,8 +6,8 @@ const nextConfig: NextConfig = {
   // Keep soft-navigated pages warm so back/forward and revisits feel instant
   experimental: {
     staleTimes: {
-      dynamic: 30,
-      static: 180,
+      dynamic: 180,
+      static: 300,
     },
   },
   turbopack: {

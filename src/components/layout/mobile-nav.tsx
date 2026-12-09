@@ -25,7 +25,7 @@ export function MobileNav() {
       </Button>
 
       {open ? (
-        <div className="fixed inset-0 z-40 bg-black/70 p-4 backdrop-blur-md">
+        <div className="page-enter fixed inset-0 z-40 bg-black/70 p-4 backdrop-blur-sm">
           <div className="glass-panel ml-auto max-w-xs rounded-[24px] p-3">
             <div className="px-2 py-2 text-[13px] font-medium tracking-tight text-white">
               Inside Zahma
@@ -40,6 +40,7 @@ export function MobileNav() {
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch
                     onClick={() => setOpen(false)}
                     className={cn(
                       "flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px]",
