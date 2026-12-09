@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createFeedback } from "@/app/actions/feedback";
+import { createOwnFeedback } from "@/app/actions/portal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,16 +33,15 @@ function toggleValue(list: string[], value: string) {
 }
 
 export function PortalIssueForm({
-  employees,
+  employees: _employees,
   defaultEmployeeId,
-  showReporterPicker = false,
+  showReporterPicker: _showReporterPicker = false,
 }: {
   employees: Employee[];
   defaultEmployeeId: string;
   showReporterPicker?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const [employeeId, setEmployeeId] = useState(defaultEmployeeId);
   const [module, setModule] = useState("");
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [environment, setEnvironment] = useState("");
@@ -57,10 +56,6 @@ export function PortalIssueForm({
     e.preventDefault();
     setError(null);
 
-    if (!employeeId) {
-      setError("Who raised it is required.");
-      return;
-    }
     if (!module) {
       setError("Module is required.");
       return;
@@ -106,14 +101,14 @@ export function PortalIssueForm({
 
     setBusy(true);
     setPercent(media.length ? 2 : 20);
-    setProgressLabel("Creating issue…");
+    setProgressLabel("Creating…");
     setStepLabel("");
 
     try {
-      const result = await createFeedback({
+      const result = await createOwnFeedback({
         title: String(fd.get("title")),
         description: composeDefectDescription(details) || null,
-        employee_id: employeeId,
+        employee_id: defaultEmployeeId,
         feature_module: module,
         category: "bug",
         severity,
@@ -123,7 +118,7 @@ export function PortalIssueForm({
       });
 
       if (result.error || !result.id) {
-        throw new Error(result.error ?? "Could not create issue.");
+        throw new Error(result.error ?? "Could not create feedback.");
       }
 
       for (let i = 0; i < media.length; i++) {
@@ -135,15 +130,13 @@ export function PortalIssueForm({
           file,
           onProgress: ({ percent: p }) => {
             const base = (i / media.length) * 100;
-            const slice = p / media.length;
-            setPercent(Math.round(base + slice));
+            setPercent(Math.round(base + p / media.length));
           },
         });
       }
 
       setPercent(100);
-      setProgressLabel("Done");
-      router.push(`/portal/issues/${result.id}`);
+      router.push(`/portal/feedback/${result.id}`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -165,24 +158,6 @@ export function PortalIssueForm({
           <Label htmlFor="title">Title</Label>
           <Input id="title" name="title" required placeholder="Short issue title" />
         </div>
-
-        {showReporterPicker ? (
-          <div className="space-y-1.5">
-            <Label>Who raised it</Label>
-            <Select value={employeeId} onValueChange={setEmployeeId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select person" />
-              </SelectTrigger>
-              <SelectContent>
-                {employees.map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
-                    {e.full_name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        ) : null}
 
         <div className="space-y-1.5">
           <Label>Module</Label>
@@ -259,12 +234,7 @@ export function PortalIssueForm({
 
         <div className="space-y-1.5">
           <Label htmlFor="steps_to_reproduce">Steps</Label>
-          <Textarea
-            id="steps_to_reproduce"
-            name="steps_to_reproduce"
-            rows={3}
-            placeholder="1. …"
-          />
+          <Textarea id="steps_to_reproduce" name="steps_to_reproduce" rows={3} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="expected_results">Expected</Label>
@@ -274,7 +244,6 @@ export function PortalIssueForm({
           <Label htmlFor="observed_behaviour">Observed</Label>
           <Textarea id="observed_behaviour" name="observed_behaviour" rows={2} />
         </div>
-
         <div className="space-y-1.5">
           <Label htmlFor="version">Version</Label>
           <Input id="version" name="version" placeholder="Optional" />

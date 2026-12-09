@@ -118,16 +118,13 @@ export async function getLeaderboard(
       .lte("created_at", range.end.toISOString());
   }
 
-  let feedbackQuery = supabase.from("feedback").select("employee_id");
-  if (range) {
-    feedbackQuery = feedbackQuery
-      .gte("reported_at", range.start.toISOString())
-      .lte("reported_at", range.end.toISOString());
-  }
-
-  const [{ data: points }, { data: feedback }, { data: employees }] = await Promise.all([
+  const [{ data: points }, { data: feedbackCounts }, { data: employees }] = await Promise.all([
     pointsQuery,
-    feedbackQuery.not("employee_id", "is", null),
+    // SECURITY DEFINER RPC — employees can't select others' feedback rows directly
+    supabase.rpc("employee_feedback_counts", {
+      p_start: range?.start.toISOString() ?? null,
+      p_end: range?.end.toISOString() ?? null,
+    }),
     supabase
       .from("employees")
       .select("id, full_name, department_id, departments(name)")
@@ -175,16 +172,18 @@ export async function getLeaderboard(
     totals.set(p.employee_id, row);
   });
 
-  feedback?.forEach((f) => {
-    if (!f.employee_id) return;
-    if (period === "department" && departmentId) {
-      const emp = employees?.find((e) => e.id === f.employee_id);
-      if (emp?.department_id !== departmentId) return;
-    }
-    const row = totals.get(f.employee_id);
-    if (!row) return;
-    row.feedback += 1;
-  });
+  (feedbackCounts as { employee_id: string; report_count: number }[] | null)?.forEach(
+    (f) => {
+      if (!f.employee_id) return;
+      if (period === "department" && departmentId) {
+        const emp = employees?.find((e) => e.id === f.employee_id);
+        if (emp?.department_id !== departmentId) return;
+      }
+      const row = totals.get(f.employee_id);
+      if (!row) return;
+      row.feedback = Number(f.report_count) || 0;
+    },
+  );
 
   const entries: LeaderboardEntry[] = [...totals.entries()]
     .map(([employeeId, row]) => ({

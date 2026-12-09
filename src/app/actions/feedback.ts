@@ -13,12 +13,12 @@ import type { ActionResult } from "@/app/actions/auth";
 function revalidateIssuePaths(id?: string) {
   revalidatePath("/feedback");
   revalidatePath("/portal");
+  revalidatePath("/portal/feedback");
   revalidatePath("/overview");
   revalidatePath("/feedback/export");
-  revalidatePath("/portal/export");
   if (id) {
     revalidatePath(`/feedback/${id}`);
-    revalidatePath(`/portal/issues/${id}`);
+    revalidatePath(`/portal/feedback/${id}`);
   }
 }
 
@@ -51,7 +51,8 @@ export async function createFeedback(input: unknown): Promise<ActionResult & { i
     return { error: formatZodError(parsed.error) };
   }
 
-  await requireAdminOrEmployee();
+  // Admins can file for anyone; employees must use createOwnFeedback.
+  await requireAdmin();
   const supabase = await createClient();
   const department_id = await resolveDepartmentId(supabase, parsed.data.employee_id);
 
@@ -309,16 +310,20 @@ export async function uploadFeedbackAttachment(
     return { error: "File must be under 50MB." };
   }
 
-  await requireAdminOrEmployee();
+  const ctx = await requireAdminOrEmployee();
   const supabase = await createClient();
 
   const { data: existing } = await supabase
     .from("feedback")
-    .select("id")
+    .select("id, employee_id")
     .eq("id", feedbackId)
     .maybeSingle();
 
   if (!existing) return { error: "Feedback not found." };
+
+  if (ctx.employee && !ctx.admin && existing.employee_id !== ctx.employee.id) {
+    return { error: "You can only upload media to your own feedback." };
+  }
 
   const ext = file.name.split(".").pop()?.toLowerCase() || "bin";
   const path = `${feedbackId}/${crypto.randomUUID()}.${ext}`;

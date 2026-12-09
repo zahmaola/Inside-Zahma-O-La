@@ -10,7 +10,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
   }
 
   return (
-    <PortalShell name={ctx.employee.full_name}>
+    <PortalShell name={ctx.employee.full_name} avatarUrl={ctx.employee.avatar_url}>
       {children}
     </PortalShell>
   );
