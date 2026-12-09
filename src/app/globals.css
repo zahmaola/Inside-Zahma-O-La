@@ -104,6 +104,18 @@ body {
   }
 }
 
+.route-spinner {
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  border-top-color: #f59e0b;
+  animation: route-spin 0.7s linear infinite;
+}
+
+@keyframes route-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @keyframes skeleton-pulse {
   0%,
   100% {
